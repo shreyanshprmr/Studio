@@ -15,11 +15,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.9
+      - name: Unpack zip if project is still zipped
+        run: |
+          if [ -z "$(find . -name settings.gradle.kts -not -path './.git/*')" ]; then
+            for z in *.zip; do
+              [ -f "$z" ] && mkdir -p unzipped && unzip -oq "$z" -d unzipped
+            done
+          fi
       - name: Find project folder
         run: |
-          DIR=$(dirname "$(find . -name settings.gradle.kts -not -path './.git/*' | head -n 1)")
+          F=$(find . -name settings.gradle.kts -not -path './.git/*' | head -n 1)
+          if [ -z "$F" ]; then echo "settings.gradle.kts not found"; ls -R | head -50; exit 1; fi
+          DIR=$(dirname "$F")
           echo "Project folder: $DIR"
-          ls -la "$DIR"
           echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
